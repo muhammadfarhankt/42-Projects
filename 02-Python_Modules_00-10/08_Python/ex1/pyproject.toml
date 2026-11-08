@@ -1,0 +1,21 @@
+[project]
+name = "ex1"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "mfarhan",email = "farhankt3@gmail.com"}
+]
+requires-python = ">=3.10"
+dependencies = [
+    "pandas (>=2.3.3)",
+    "numpy (>=2.0.0,<2.4.0)",
+    "matplotlib (>=3.10.9)",
+    "python-dotenv (>=1.2.2,<2.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+[tool.poetry]
+package-mode = false

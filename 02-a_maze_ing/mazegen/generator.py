@@ -66,6 +66,10 @@ class MazeGenerator:
         self._visited: set[Cell] = set()
         if width <= 0 or height <= 0:
             raise ValueError("width and height must be positive integers")
+        if not perfect and (width - 1) * (height - 1) < 2:
+            raise ValueError(
+                "maze dimensions must allow at least two independent loops"
+            )
         if not (0 <= entry[0] < width and 0 <= entry[1] < height):
             raise ValueError("entry is outside maze bounds")
         if not (0 <= exit_[0] < width and 0 <= exit_[1] < height):
@@ -156,16 +160,38 @@ class MazeGenerator:
         if self.width < 9 or self.height < 7:
             self.pattern_fits = False
             return
-
-        ox = (self.width - 7) // 2
-        oy = (self.height - 5) // 2
-        for row in range(5):
-            for col, cell in enumerate(FOUR[row] + "." + TWO[row]):
-                if cell == "X":
-                    self.pattern.add((ox + col, oy + row))
-        if self.entry in self.pattern or self.exit in self.pattern:
-            self.pattern = set()
-            self.pattern_fits = False
+        shape = {
+            (col, row)
+            for row in range(5)
+            for col, cell in enumerate(FOUR[row] + "." + TWO[row])
+            if cell == "X"
+        }
+        reserved = {self.entry, self.exit}
+        if not self.perfect:
+            reserved.add((self.width // 2, self.height // 2))
+        target = ((self.width - 7) // 2, (self.height - 5) // 2)
+        origins = (
+            (ox, oy)
+            for oy in range(self.height - 4)
+            for ox in range(self.width - 6)
+        )
+        ox, oy = min(
+            origins,
+            key=lambda origin: (
+                sum(
+                    (origin[0] + dx, origin[1] + dy) in reserved
+                    for dx, dy in shape
+                ),
+                (origin[0] - target[0]) ** 2
+                + (origin[1] - target[1]) ** 2,
+                origin,
+            ),
+        )
+        self.pattern = {
+            (ox + dx, oy + dy)
+            for dx, dy in shape
+            if (ox + dx, oy + dy) not in reserved
+        }
 
     def generate(self) -> None:
         """Generate a maze using iterative depth-first search."""
@@ -185,26 +211,104 @@ class MazeGenerator:
             else:
                 stack.pop()
         if not self.perfect:
-            self._add_loop()
+            self._braid()
 
-    def _add_loop(self) -> None:
-        """Open one extra passage so the generated maze is non-perfect."""
-        candidates: list[tuple[int, int, int]] = []
+    def _is_dead_end(self, x: int, y: int) -> bool:
+        if (x, y) in self.pattern:
+            return False
+        return sum(bool(self.grid[y][x] & d) for d in (N, E, S, W)) == 3
+
+    def _block_is_open(self, ox: int, oy: int) -> bool:
+        for dy in range(3):
+            for dx in range(3):
+                cell = self.grid[oy + dy][ox + dx]
+                if dx < 2 and cell & E:
+                    return False
+                if dy < 2 and cell & S:
+                    return False
+        return True
+
+    def _would_make_3x3(self, x: int, y: int) -> bool:
+        for oy in range(max(0, y - 2), min(y, self.height - 3) + 1):
+            for ox in range(max(0, x - 2), min(x, self.width - 3) + 1):
+                if self._block_is_open(ox, oy):
+                    return True
+        return False
+
+    def _can_open(self, x: int, y: int, direction: int) -> bool:
+        nx, ny = x + DX[direction], y + DY[direction]
+        if not (0 <= nx < self.width and 0 <= ny < self.height):
+            return False
+        if (x, y) in self.pattern or (nx, ny) in self.pattern:
+            return False
+        if not self.grid[y][x] & direction:
+            return False
+        self._carve(x, y, direction)
+        creates_open_area = (
+            self._would_make_3x3(x, y) or self._would_make_3x3(nx, ny)
+        )
+        self.grid[y][x] |= direction
+        self.grid[ny][nx] |= OPPOSITE[direction]
+        return not creates_open_area
+
+    def _open_wall(self, x: int, y: int) -> bool:
+        options = [
+            d for d in (N, E, S, W) if self._can_open(x, y, d)
+        ]
+        if not options:
+            return False
+        dead_end_twins = [
+            d
+            for d in options
+            if self._is_dead_end(x + DX[d], y + DY[d])
+        ]
+        direction = self._rng.choice(dead_end_twins or options)
+        self._carve(x, y, direction)
+        return True
+
+    def _loops(self) -> int:
+        cells = self.width * self.height - len(self.pattern)
+        edges = 0
         for y in range(self.height):
             for x in range(self.width):
                 if (x, y) in self.pattern:
                     continue
-                for direction in (E, S):
-                    nx, ny = x + DX[direction], y + DY[direction]
-                    if (
-                        nx < self.width
-                        and ny < self.height
-                        and (nx, ny) not in self.pattern
-                        and self.grid[y][x] & direction
-                    ):
-                        candidates.append((x, y, direction))
-        if not candidates:
-            raise ValueError(
-                "cannot create a non-perfect maze with these dimensions"
-            )
-        self._carve(*self._rng.choice(candidates))
+                if (
+                    x + 1 < self.width
+                    and (x + 1, y) not in self.pattern
+                    and not self.grid[y][x] & E
+                ):
+                    edges += 1
+                if (
+                    y + 1 < self.height
+                    and (x, y + 1) not in self.pattern
+                    and not self.grid[y][x] & S
+                ):
+                    edges += 1
+        return edges - cells + 1
+
+    def _braid(self) -> None:
+        cells = [
+            (x, y)
+            for y in range(self.height)
+            for x in range(self.width)
+            if (x, y) not in self.pattern
+        ]
+        self._rng.shuffle(cells)
+        for x, y in cells:
+            if self._is_dead_end(x, y):
+                self._open_wall(x, y)
+
+        while self._loops() < 2:
+            options = [
+                (x, y, d)
+                for y in range(self.height)
+                for x in range(self.width)
+                for d in (E, S)
+                if self._can_open(x, y, d)
+            ]
+            if not options:
+                raise ValueError(
+                    "cannot create two independent loops with this maze layout"
+                )
+            self._carve(*self._rng.choice(options))

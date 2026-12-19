@@ -2,6 +2,7 @@
 
 import sys
 from maze_render import (
+    WALL_COLOURS,
     build_canvas,
     path_to_cells,
     render,
@@ -15,7 +16,8 @@ GREEN = "\033[38;5;114m"
 MENU = (
     "1. Re-generate a new maze\n"
     "2. Show / Hide the shortest path\n"
-    "3. Quit"
+    "3. Change maze wall colours\n"
+    "4. Quit"
 )
 
 
@@ -45,8 +47,8 @@ def generate_and_save(gen: MazeGenerator, output: str) -> None:
     gen.generate()
     if not gen.pattern_fits:
         print(
-            f"{RED}Warning: maze dimensions or entry/exit coordinates "
-            "prevent the centered '42' pattern from being displayed."
+            f"{RED}Error: maze must be at least 9x7 to display the "
+            "'42' pattern."
         )
     try:
         write_output(gen, output)
@@ -75,6 +77,7 @@ def main() -> None:
         sys.exit(1)
 
     show_path = False
+    wall_colour_index = 0
     generate_and_save(gen, cfg["output"])
 
     while True:
@@ -83,12 +86,12 @@ def main() -> None:
         canvas = build_canvas(
             gen.grid, cfg["entry"], cfg["exit"], gen.pattern, path
         )
-        print(render(canvas))
+        print(render(canvas, WALL_COLOURS[wall_colour_index]))
         print("=== A-Maze-ing ===")
         print(f"{GREY}{MENU}")
 
         try:
-            choice = input(f"{GREEN}Choice? (1-3): ").strip()
+            choice = input(f"{GREEN}Choice? (1-4): ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
             break
@@ -98,9 +101,11 @@ def main() -> None:
         elif choice == "2":
             show_path = not show_path
         elif choice == "3":
+            wall_colour_index = (wall_colour_index + 1) % len(WALL_COLOURS)
+        elif choice == "4":
             break
         else:
-            print(f"{RED}Invalid choice, enter 1 - 3.")
+            print(f"{RED}Invalid choice, enter 1 - 4.")
 
 
 if __name__ == "__main__":

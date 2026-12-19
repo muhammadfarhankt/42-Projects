@@ -6,6 +6,7 @@ N, E, S, W = 1, 2, 4, 8
 Cell = tuple[int, int]  # (x, y)
 
 WALL, OPEN, PATH, ENTRY, EXIT, PATTERN = range(6)
+WALL_COLOURS = (15, 217, 153, 117, 129, 208)
 
 DIRS: dict[str, Cell] = {
     "N": (0, -1),
@@ -97,17 +98,18 @@ def bg(code: int) -> str:
     return f"\033[48;5;{code}m  \033[0m"
 
 
-def render(canvas: list[list[int]]) -> str:
+def render(canvas: list[list[int]], wall_colour: int = WALL_COLOURS[0]) -> str:
     """Convert the 2D canvas into a multi-line colorized string.
 
     Args:
         canvas: 2D integer matrix of elements.
+        wall_colour: ANSI 256-color code for the maze walls.
 
     Returns:
         Full rendered ASCII canvas string.
     """
     palette = {
-        WALL: bg(15),
+        WALL: bg(wall_colour),
         OPEN: "  ",
         PATH: bg(51),
         ENTRY: bg(201),

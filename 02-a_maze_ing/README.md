@@ -6,9 +6,10 @@
 
 A-Maze-ing is a Python application that generates and displays 2D mazes,
 calculates the shortest route between an entry and an exit, and writes the
-maze and route to a file. The configuration selects whether the maze is
-perfect. On grids at least 9 cells wide and 7 cells high, a centered, enclosed
-"42" pattern is also drawn when it does not overlap the entry or exit.
+maze and route to a file. The configuration selects a perfect maze or a
+connected Pac-Man-style board. On grids at least 9 cells wide and 7 cells high,
+a centered "42" pattern is drawn while keeping the entry, exit, and non-perfect
+maze centre traversable.
 
 ## Project structure
 
@@ -58,7 +59,11 @@ The terminal menu provides these controls:
 
 - `1`: Generate and save another maze.
 - `2`: Show or hide the shortest path.
-- `3`: Quit.
+- `3`: Cycle through the available maze wall colours.
+- `4`: Quit.
+
+The terminal display distinguishes the walls, entry, exit, solution path, and
+centered "42" pattern.
 
 ### Build the reusable package
 
@@ -95,11 +100,12 @@ This section documents the complete structure and format of your config file.
 | `ENTRY` | Required | `x,y` coordinates inside the maze |
 | `EXIT` | Required | `x,y` coordinates inside the maze, distinct from `ENTRY` |
 | `OUTPUT_FILE` | Required | Destination file for the maze and solution |
-| `PERFECT` | Required | Boolean: `True` makes a perfect maze; `False` adds a loop. Values are case-insensitive. |
+| `PERFECT` | Required | Boolean: `True` makes a perfect maze; `False` makes a connected board with at least two independent loops and few dead ends. Values are case-insensitive. |
 | `SEED` | Optional | String seed for repeatable generation; omitted or empty selects a random seed |
 
-For `PERFECT=False`, both dimensions must be at least 2 so that a loop can be
-formed. Example of the complete configuration format:
+For `PERFECT=False`, the dimensions must allow at least two independent loops.
+The default configuration selects this mode. Example of the complete
+configuration format:
 
 ```ini
 # Maze dimensions in cells
@@ -116,8 +122,8 @@ OUTPUT_FILE=maze.txt
 # Optional random-generation seed
 SEED=
 
-# True: unique paths; False: maze contains a loop
-PERFECT=True
+# True: unique paths; False: connected board with multiple routes
+PERFECT=False
 ```
 
 ## Output file format
@@ -139,9 +145,11 @@ exit coordinates, and the shortest path as a sequence of `N`, `E`, `S`, and
 The maze generation algorithm you chose is iterative depth-first search (DFS)
 with an explicit stack to carve a spanning tree. With `PERFECT=True`, the
 resulting maze has one unique path between every pair of traversable cells.
-With `PERFECT=False`, the generator opens one additional passage, creating a
-loop and multiple possible paths; this mode does not promise to remove all
-dead ends. The enclosed "42" cells are excluded from the traversable maze.
+With `PERFECT=False`, braiding opens dead ends and adds passages until there
+are at least two independent loops. Candidate passages are rejected if they
+would create a 3x3 open area; a small number of dead ends may remain. The
+four corners and the centre remain traversable. The enclosed "42" cells are
+excluded from the traversable maze.
 
 A breadth-first search (BFS) calculates the shortest route between the entry
 and exit.
@@ -150,8 +158,9 @@ and exit.
 
 Iterative DFS produces a connected maze with a unique route while avoiding
 Python recursion-depth limits on large grids. Opening an extra passage is a
-small, direct way to make the maze non-perfect without changing the spanning
-tree generation. BFS explores cells in increasing distance from the entry,
+simple starting point for the non-perfect mode; braiding then reduces dead
+ends and guarantees multiple independent routes. The 3x3 check preserves
+narrow corridors. BFS explores cells in increasing distance from the entry,
 so the first route it finds to the exit is shortest.
 
 ## Reusable code
@@ -159,7 +168,8 @@ so the first route it finds to the exit is shortest.
 This section explains what part of your code is reusable, and how. The
 `mazegen` Python package contains the maze-generation and solving class,
 separate from configuration parsing and terminal rendering. It can be
-installed from the generated wheel:
+installed from the generated wheel. The project is released under the MIT
+License; see `LICENSE.md`:
 
 ```bash
 python3 -m pip install mazegen-1.0.0-py3-none-any.whl
@@ -194,19 +204,20 @@ returns the shortest route as direction letters.
 
 - **fcholakk**: Configuration parsing and validation, command-line entry
   point, output-file writing, package setup, and Makefile.
-- **mfarhan**: Maze generation, the centered "42" pattern, shortest-path
-  solver, and terminal rendering.
+- **mfarhan**: Maze generation, perfect and braided board modes, the centered
+  "42" pattern, shortest-path solver, and terminal rendering.
 
 ### Anticipated planning and how it evolved
 
 - **Phase 1**: Configuration format, validation, and hexadecimal wall encoding.
 - **Phase 2**: Iterative DFS generation, BFS solving, and centered "42" pattern.
-- **Phase 3**: `PERFECT` configuration and non-perfect loop generation.
+- **Phase 3**: `PERFECT` configuration, dead-end braiding, and multiple loops
+  for the non-perfect board.
 - **Phase 4**: Terminal rendering and reusable `mazegen` package build.
 
-The non-perfect mode was kept separate from DFS: it starts from the same
-connected maze and opens one extra passage. This preserves the perfect-mode
-algorithm while making the configuration option explicit.
+The non-perfect mode builds on the same connected DFS maze, then opens valid
+passages to reduce dead ends and guarantee at least two loops without creating
+3x3 open areas.
 
 ### What worked well and what could be improved
 

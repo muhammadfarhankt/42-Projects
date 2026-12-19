@@ -56,10 +56,10 @@ def parse_config(path: str) -> dict[str, Any]:
             f"got '{raw['PERFECT']}'"
         )
     perfect = perfect_str == "true"
-    if not perfect and (width < 2 or height < 2):
+    if not perfect and (width - 1) * (height - 1) < 2:
         raise ValueError(
-            f"{RED}WIDTH and HEIGHT must both be at least 2 "
-            "for a non-perfect maze."
+            f"{RED}maze dimensions must allow at least two independent "
+            "loops when PERFECT=False."
         )
 
     entry = to_point("ENTRY", raw["ENTRY"])

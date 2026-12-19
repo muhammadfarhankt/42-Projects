@@ -2,12 +2,13 @@
 
 A-Maze-ing is a Python terminal application that generates perfect 2D mazes,
 displays them, and finds the shortest path between the configured entry and
-exit.
+exit. On grids at least 9 cells wide and 7 cells high, it also displays a
+centered, enclosed “42” pattern when the entry and exit do not overlap it.
 
 ## Requirements and setup
 
-The project requires Python 3.10 or later. To install the linting tools in a
-local virtual environment:
+The project requires Python 3.10 or later. To install the build and linting
+tools in a local virtual environment:
 
 ```bash
 python3 -m venv .venv
@@ -72,10 +73,22 @@ directions.
 ## Implementation
 
 The generator uses iterative depth-first search with an explicit stack to
-create a perfect maze: every cell is reachable, and there is exactly one path
-between any two cells. A breadth-first search finds the shortest path from
-entry to exit. The `mazegen` module contains the generator, while `parsing`
-handles configuration and `maze_render` handles terminal display.
+create a perfect maze: every non-pattern cell is reachable, and there is
+exactly one path between any two reachable cells. Pattern cells are enclosed
+and excluded from the maze. A breadth-first search finds the shortest path
+from entry to exit. The `mazegen` module contains the generator, while
+`parsing` handles configuration and `maze_render` handles terminal display.
+
+## Build the reusable package
+
+The reusable `mazegen` module can be built as a wheel and source archive:
+
+```bash
+make build
+```
+
+This creates `mazegen-1.0.0-py3-none-any.whl` and `mazegen-1.0.0.tar.gz` in
+the project root.
 
 ## Development
 

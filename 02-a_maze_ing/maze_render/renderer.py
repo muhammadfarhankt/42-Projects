@@ -5,7 +5,7 @@ from typing import Optional
 N, E, S, W = 1, 2, 4, 8
 Cell = tuple[int, int]  # (x, y)
 
-WALL, OPEN, PATH, ENTRY, EXIT = range(5)
+WALL, OPEN, PATH, ENTRY, EXIT, PATTERN = range(6)
 
 DIRS: dict[str, Cell] = {
     "N": (0, -1),
@@ -38,6 +38,7 @@ def build_canvas(
     grid: list[list[int]],
     entry: Cell,
     exit_: Cell,
+    pattern: set[Cell],
     path: Optional[list[Cell]] = None,
 ) -> list[list[int]]:
     """Build an expanded 2D grid matrix suitable for character rendering.
@@ -46,6 +47,7 @@ def build_canvas(
         grid: Hex-encoded wall grid of the maze.
         entry: Entrance cell coordinate.
         exit_: Exit cell coordinate.
+        pattern: Coordinates of the enclosed cells forming the '42' pattern.
         path: Optional list of cell coordinates representing the solution.
 
     Returns:
@@ -58,6 +60,13 @@ def build_canvas(
         for x in range(w):
             cy, cx = 2 * y + 1, 2 * x + 1
             cell = grid[y][x]
+            if (x, y) in pattern:
+                canvas[cy][cx] = PATTERN
+                if (x + 1, y) in pattern:
+                    canvas[cy][cx + 1] = PATTERN
+                if (x, y + 1) in pattern:
+                    canvas[cy + 1][cx] = PATTERN
+                continue
             canvas[cy][cx] = OPEN
             if not cell & E:
                 canvas[cy][cx + 1] = OPEN
@@ -103,5 +112,6 @@ def render(canvas: list[list[int]]) -> str:
         PATH: bg(51),
         ENTRY: bg(201),
         EXIT: bg(196),
+        PATTERN: bg(244),
     }
     return "\n".join("".join(palette[tile] for tile in row) for row in canvas)

@@ -12,6 +12,22 @@ DY = {N: -1, E: 0, S: 1, W: 0}
 OPPOSITE = {N: S, E: W, S: N, W: E}
 LETTER = {N: "N", E: "E", S: "S", W: "W"}
 
+# The centered "42" pattern uses X for enclosed cells.
+FOUR = [
+    "X.X",
+    "X.X",
+    "XXX",
+    "..X",
+    "..X",
+]
+TWO = [
+    "XXX",
+    "..X",
+    "XXX",
+    "X..",
+    "XXX",
+]
+
 
 class MazeGenerator:
     """Generates perfect mazes with customizable parameters."""
@@ -42,6 +58,8 @@ class MazeGenerator:
         )
         self._rng = random.Random(self.seed)
         self.grid: list[list[int]] = []
+        self.pattern: set[Cell] = set()
+        self.pattern_fits = True
         self._visited: set[Cell] = set()
         if width <= 0 or height <= 0:
             raise ValueError("width and height must be positive integers")
@@ -123,10 +141,29 @@ class MazeGenerator:
         self.grid[y][x] &= ~d
         self.grid[ny][nx] &= ~OPPOSITE[d]
 
+    def _place_pattern(self) -> None:
+        """Place the fully enclosed '42' pattern in the maze center."""
+        self.pattern = set()
+        self.pattern_fits = True
+        if self.width < 9 or self.height < 7:
+            self.pattern_fits = False
+            return
+
+        ox = (self.width - 7) // 2
+        oy = (self.height - 5) // 2
+        for row in range(5):
+            for col, cell in enumerate(FOUR[row] + "." + TWO[row]):
+                if cell == "X":
+                    self.pattern.add((ox + col, oy + row))
+        if self.entry in self.pattern or self.exit in self.pattern:
+            self.pattern = set()
+            self.pattern_fits = False
+
     def generate(self) -> None:
         """Generate a perfect maze grid using iterative depth-first search."""
         self.grid = [[0xF] * self.width for _ in range(self.height)]
-        self._visited = set()
+        self._place_pattern()
+        self._visited = set(self.pattern)
         self._visited.add(self.entry)
         stack: list[Cell] = [self.entry]
         while stack:

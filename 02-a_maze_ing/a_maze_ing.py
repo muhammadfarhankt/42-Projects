@@ -43,6 +43,11 @@ def generate_and_save(gen: MazeGenerator, output: str) -> None:
         output: Destination output filename.
     """
     gen.generate()
+    if not gen.pattern_fits:
+        print(
+            f"{RED}Warning: maze dimensions or entry/exit coordinates "
+            "prevent the centered '42' pattern from being displayed."
+        )
     try:
         write_output(gen, output)
     except OSError as e:
@@ -74,7 +79,9 @@ def main() -> None:
     while True:
         moves = gen.solve()
         path = path_to_cells(cfg["entry"], moves) if show_path else None
-        canvas = build_canvas(gen.grid, cfg["entry"], cfg["exit"], path)
+        canvas = build_canvas(
+            gen.grid, cfg["entry"], cfg["exit"], gen.pattern, path
+        )
         print(render(canvas))
         print("=== A-Maze-ing ===")
         print(f"{GREY}{MENU}")

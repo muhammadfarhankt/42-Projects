@@ -8,11 +8,11 @@ MYPY_FLAGS := --warn-return-any --warn-unused-ignores \
 export PYTHONDONTWRITEBYTECODE := 1
 export PIP_INDEX_URL := https://pypi.org/simple
 
-.PHONY: install run debug clean lint lint-strict build
+.PHONY: install run debug clean lint lint-strict
 
 install:
 	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install flake8 mypy build setuptools wheel
+	$(PYTHON) -m pip install flake8 mypy
 
 run:
 	$(PYTHON) $(MAIN) $(CONFIG)
@@ -32,7 +32,3 @@ lint:
 lint-strict:
 	flake8 . --exclude=.venv,.mypy_cache
 	mypy . --strict --exclude '(\.venv|\.mypy_cache)'
-
-build: clean
-	$(PYTHON) -m build --no-isolation
-	cp dist/* .

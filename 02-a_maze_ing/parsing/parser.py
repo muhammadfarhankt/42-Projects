@@ -31,7 +31,7 @@ def parse_config(path: str) -> dict[str, Any]:
             key, value = line.split("=", 1)
             raw[key.strip()] = value.strip()
 
-    mandatory = {"WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"}
+    mandatory = {"WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE"}
     missing = mandatory - raw.keys()
     if missing:
         raise ValueError(f"{RED}missing keys: {', '.join(sorted(missing))}")
@@ -56,11 +56,6 @@ def parse_config(path: str) -> dict[str, Any]:
     if entry == exit_:
         raise ValueError(f"{RED}ENTRY and EXIT coordinates must be distinct.")
 
-    perfect_str = raw["PERFECT"].lower()
-    if perfect_str not in ("true", "false"):
-        raise ValueError(f"{RED}PERFECT must be 'True' or 'False', \
-                         got '{raw['PERFECT']}'")
-
     seed = to_seed(raw.get("SEED", ""))
 
     return {
@@ -69,7 +64,6 @@ def parse_config(path: str) -> dict[str, Any]:
         "entry": entry,
         "exit": exit_,
         "output": raw["OUTPUT_FILE"],
-        "perfect": perfect_str == "true",
         "seed": seed,
     }
 

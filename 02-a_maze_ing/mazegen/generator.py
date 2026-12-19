@@ -30,7 +30,7 @@ TWO = [
 
 
 class MazeGenerator:
-    """Generates perfect mazes with customizable parameters."""
+    """Generates perfect or non-perfect mazes with customizable parameters."""
 
     def __init__(
         self,
@@ -39,6 +39,7 @@ class MazeGenerator:
         entry: Cell,
         exit_: Cell,
         seed: Optional[str] = None,
+        perfect: bool = True,
     ) -> None:
         """Initialize the maze generator.
 
@@ -48,11 +49,13 @@ class MazeGenerator:
             entry: (x, y) coordinates of the entrance.
             exit_: (x, y) coordinates of the exit.
             seed: Optional random generator seed for reproducibility.
+            perfect: Whether each pair of cells should have a unique path.
         """
         self.width = width
         self.height = height
         self.entry = entry
         self.exit = exit_
+        self.perfect = perfect
         self.seed: str = (
             seed if seed is not None else "".join(random.choices("NESW", k=16))
         )
@@ -69,6 +72,11 @@ class MazeGenerator:
             raise ValueError("exit is outside maze bounds")
         if entry == exit_:
             raise ValueError("entry and exit must be distinct")
+        if not perfect and (width < 2 or height < 2):
+            raise ValueError(
+                "width and height must both be at least 2 "
+                "for a non-perfect maze"
+            )
 
     def solve(self) -> str:
         """Find the shortest path from entry to exit using BFS.
@@ -160,7 +168,7 @@ class MazeGenerator:
             self.pattern_fits = False
 
     def generate(self) -> None:
-        """Generate a perfect maze grid using iterative depth-first search."""
+        """Generate a maze using iterative depth-first search."""
         self.grid = [[0xF] * self.width for _ in range(self.height)]
         self._place_pattern()
         self._visited = set(self.pattern)
@@ -176,3 +184,27 @@ class MazeGenerator:
                 stack.append((nx, ny))
             else:
                 stack.pop()
+        if not self.perfect:
+            self._add_loop()
+
+    def _add_loop(self) -> None:
+        """Open one extra passage so the generated maze is non-perfect."""
+        candidates: list[tuple[int, int, int]] = []
+        for y in range(self.height):
+            for x in range(self.width):
+                if (x, y) in self.pattern:
+                    continue
+                for direction in (E, S):
+                    nx, ny = x + DX[direction], y + DY[direction]
+                    if (
+                        nx < self.width
+                        and ny < self.height
+                        and (nx, ny) not in self.pattern
+                        and self.grid[y][x] & direction
+                    ):
+                        candidates.append((x, y, direction))
+        if not candidates:
+            raise ValueError(
+                "cannot create a non-perfect maze with these dimensions"
+            )
+        self._carve(*self._rng.choice(candidates))

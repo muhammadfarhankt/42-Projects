@@ -43,6 +43,7 @@ whitespace.
 | `ENTRY` | Required | `x,y` coordinates inside the maze |
 | `EXIT` | Required | `x,y` coordinates inside the maze, distinct from `ENTRY` |
 | `OUTPUT_FILE` | Required | Destination file for the generated maze |
+| `PERFECT` | Required | `True` for a unique path between cells; `False` to add a loop |
 | `SEED` | Optional | String used for repeatable generation; empty or omitted selects a random seed |
 
 Example:
@@ -54,6 +55,7 @@ ENTRY=0,0
 EXIT=14,19
 OUTPUT_FILE=maze.txt
 SEED=
+PERFECT=True
 ```
 
 ## Output format
@@ -72,9 +74,10 @@ directions.
 
 ## Implementation
 
-The generator uses iterative depth-first search with an explicit stack to
-create a perfect maze: every non-pattern cell is reachable, and there is
-exactly one path between any two reachable cells. Pattern cells are enclosed
+The generator uses iterative depth-first search with an explicit stack. With
+`PERFECT=True`, every non-pattern cell is reachable and there is exactly one
+path between any two reachable cells. With `PERFECT=False`, one additional
+passage creates a loop and multiple possible paths. Pattern cells are enclosed
 and excluded from the maze. A breadth-first search finds the shortest path
 from entry to exit. The `mazegen` module contains the generator, while
 `parsing` handles configuration and `maze_render` handles terminal display.

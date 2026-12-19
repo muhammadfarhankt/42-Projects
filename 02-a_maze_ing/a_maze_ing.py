@@ -67,7 +67,8 @@ def main() -> None:
             cfg["height"],
             cfg["entry"],
             cfg["exit"],
-            cfg["seed"],
+            seed=cfg["seed"],
+            perfect=cfg["perfect"],
         )
     except (OSError, ValueError) as e:
         print(f"Error: {e}")

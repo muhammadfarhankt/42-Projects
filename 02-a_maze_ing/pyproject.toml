@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mazegen"
 version = "1.0.0"
-description = "Reusable perfect maze generator"
+description = "Reusable maze generator with configurable perfect mazes"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [

@@ -10,6 +10,29 @@ maze and route to a file. The configuration selects whether the maze is
 perfect. On grids at least 9 cells wide and 7 cells high, a centered, enclosed
 "42" pattern is also drawn when it does not overlap the entry or exit.
 
+## Project structure
+
+```text
+.
+├── LICENSE.md
+├── Makefile
+├── README.md
+├── a_maze_ing.py
+├── config.txt
+├── maze_render/
+│   ├── __init__.py
+│   └── renderer.py
+├── mazegen/
+│   ├── __init__.py
+│   └── generator.py
+├── mazegen-1.0.0-py3-none-any.whl
+├── mazegen-1.0.0.tar.gz
+├── parsing/
+│   ├── __init__.py
+│   └── parser.py
+└── pyproject.toml
+```
+
 ## Instructions
 
 ### Requirements and installation
@@ -63,6 +86,8 @@ The configuration is a text file with one uppercase `KEY=VALUE` pair per
 line. Blank lines and lines beginning with `#` are ignored. Whitespace around
 keys and values is ignored.
 
+This section documents the complete structure and format of your config file.
+
 | Key | Requirement | Format and meaning |
 | --- | --- | --- |
 | `WIDTH` | Required | Positive integer maze width in cells |
@@ -111,17 +136,17 @@ exit coordinates, and the shortest path as a sequence of `N`, `E`, `S`, and
 
 ## Maze generation algorithm
 
-The generator uses iterative depth-first search (DFS) with an explicit stack
-to carve a spanning tree. With `PERFECT=True`, the resulting maze has one
-unique path between every pair of traversable cells. With `PERFECT=False`, the
-generator opens one additional passage, creating a loop and multiple possible
-paths; this mode does not promise to remove all dead ends. The enclosed "42"
-cells are excluded from the traversable maze.
+The maze generation algorithm you chose is iterative depth-first search (DFS)
+with an explicit stack to carve a spanning tree. With `PERFECT=True`, the
+resulting maze has one unique path between every pair of traversable cells.
+With `PERFECT=False`, the generator opens one additional passage, creating a
+loop and multiple possible paths; this mode does not promise to remove all
+dead ends. The enclosed "42" cells are excluded from the traversable maze.
 
 A breadth-first search (BFS) calculates the shortest route between the entry
 and exit.
 
-### Why these algorithms
+### Why you chose this algorithm
 
 Iterative DFS produces a connected maze with a unique route while avoiding
 Python recursion-depth limits on large grids. Opening an extra passage is a
@@ -131,7 +156,8 @@ so the first route it finds to the exit is shortest.
 
 ## Reusable code
 
-The `mazegen` Python package contains the maze-generation and solving class,
+This section explains what part of your code is reusable, and how. The
+`mazegen` Python package contains the maze-generation and solving class,
 separate from configuration parsing and terminal rendering. It can be
 installed from the generated wheel:
 
@@ -164,14 +190,14 @@ returns the shortest route as direction letters.
 
 ## Team and project management
 
-### Team roles
+### Roles of each team member
 
 - **fcholakk**: Configuration parsing and validation, command-line entry
   point, output-file writing, package setup, and Makefile.
 - **mfarhan**: Maze generation, the centered "42" pattern, shortest-path
   solver, and terminal rendering.
 
-### Planning and evolution
+### Anticipated planning and how it evolved
 
 - **Phase 1**: Configuration format, validation, and hexadecimal wall encoding.
 - **Phase 2**: Iterative DFS generation, BFS solving, and centered "42" pattern.
@@ -182,7 +208,7 @@ The non-perfect mode was kept separate from DFS: it starts from the same
 connected maze and opens one extra passage. This preserves the perfect-mode
 algorithm while making the configuration option explicit.
 
-### What worked well and what could improve
+### What worked well and what could be improved
 
 Separating `mazegen`, `parsing`, and `maze_render` keeps the reusable
 generation code independent of the command-line interface. A future
@@ -199,10 +225,8 @@ Git, Python 3.10+, `build`, `setuptools`, `wheel`, `flake8`, and `mypy`.
 - Python documentation for `random`, `collections.deque`, and type hints.
 - Python Packaging User Guide and setuptools documentation.
 - PEP 257 (docstrings) and PEP 484 (type hints).
-
-### AI usage
-
-AI was used as a technical sounding board for maze-generation and shortest-path
-approaches, reviewing configuration and documentation changes, and suggesting
-focused checks for perfect/non-perfect maze behavior. The generated changes
-were reviewed against the project requirements and tested by the team.
+- **AI usage**: AI was used as a technical sounding board for maze-generation
+  and shortest-path approaches, reviewing configuration and documentation
+  changes, and suggesting focused checks for perfect/non-perfect maze
+  behavior. The generated changes were reviewed against the project
+  requirements and tested by the team.
